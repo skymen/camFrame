@@ -17,7 +17,41 @@ let currentMask = 'ellipse';
 let currentAspectRatio = null;
 
 function createMenu() {
+  const isMac = process.platform === 'darwin';
+  
   const template = [
+    // App menu (macOS only)
+    ...(isMac ? [{
+      label: app.name,
+      submenu: [
+        { role: 'about' },
+        { type: 'separator' },
+        { role: 'services' },
+        { type: 'separator' },
+        { role: 'hide' },
+        { role: 'hideOthers' },
+        { role: 'unhide' },
+        { type: 'separator' },
+        { role: 'quit' }
+      ]
+    }] : []),
+    // File menu
+    {
+      label: 'File',
+      submenu: [
+        isMac ? { role: 'close' } : { role: 'quit' }
+      ]
+    },
+    // View menu
+    {
+      label: 'View',
+      submenu: [
+        { role: 'reload' },
+        { role: 'forceReload' },
+        { role: 'toggleDevTools' },
+      ]
+    },
+    // Camera menu
     {
       label: 'Camera',
       submenu: [
@@ -36,6 +70,7 @@ function createMenu() {
         }
       ]
     },
+    // Mask menu
     {
       label: 'Mask',
       submenu: [
@@ -96,6 +131,7 @@ function createMenu() {
         }
       ]
     },
+    // Aspect Ratio menu
     {
       label: 'Aspect Ratio',
       submenu: [
@@ -126,6 +162,19 @@ function createMenu() {
             if (mainWindow) {
               mainWindow.webContents.send('set-aspect-ratio', 'native');
             }
+          }
+        }
+      ]
+    },
+    // Help menu
+    {
+      role: 'help',
+      submenu: [
+        {
+          label: 'Learn More',
+          click: async () => {
+            const { shell } = require('electron');
+            await shell.openExternal('https://electronjs.org');
           }
         }
       ]
