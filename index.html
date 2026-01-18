@@ -45,24 +45,30 @@
     /* Mask styles */
     #video-container.mask-square {
       border-radius: 0;
+      clip-path: none;
     }
 
     #video-container.mask-rounded-square {
-      border-radius: 20px;
+      border-radius: min(15vw, 15vh);
+      clip-path: none;
     }
 
     #video-container.mask-squircle {
-      border-radius: 15%;
+      border-radius: 0;
+      /* Using SVG clip-path for true squircle shape */
+      clip-path: url(#squircle-clip);
     }
 
     #video-container.mask-ellipse {
       border-radius: 50%;
+      clip-path: none;
     }
 
     #video-container.mask-circle {
       border-radius: 50%;
       width: calc(min(100vw, 100vh) - 60px);
       height: calc(min(100vw, 100vh) - 60px);
+      clip-path: none;
     }
 
     #debug-canvas {
@@ -217,6 +223,15 @@
   </style>
 </head>
 <body>
+  <!-- SVG definitions for clip paths -->
+  <svg width="0" height="0" style="position: absolute;">
+    <defs>
+      <clipPath id="squircle-clip" clipPathUnits="objectBoundingBox">
+        <path d="M 0.5,0 C 0.1,0 0,0.1 0,0.5 C 0,0.9 0.1,1 0.5,1 C 0.9,1 1,0.9 1,0.5 C 1,0.1 0.9,0 0.5,0 Z" />
+      </clipPath>
+    </defs>
+  </svg>
+  
   <canvas id="debug-canvas"></canvas>
   <div id="video-container" class="mask-ellipse">
     <video id="camera-video" autoplay playsinline></video>
