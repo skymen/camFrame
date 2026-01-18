@@ -260,9 +260,9 @@
         <path d="M 0.5,0 C 0.1,0 0,0.1 0,0.5 C 0,0.9 0.1,1 0.5,1 C 0.9,1 1,0.9 1,0.5 C 1,0.1 0.9,0 0.5,0 Z" />
       </clipPath>
       
-      <!-- Scoop (inward curved corners) -->
+      <!-- Scoop (inward curved corners - circle cut from corner) -->
       <clipPath id="scoop-clip" clipPathUnits="objectBoundingBox">
-        <path d="M 0,0.1 Q 0.1,0 0.1,0 L 0.9,0 Q 1,0 1,0.1 L 1,0.9 Q 1,1 0.9,1 L 0.1,1 Q 0,1 0,0.9 Z" />
+        <path d="M 0,0.15 L 0,0.85 L 0.15,1 L 0.85,1 L 1,0.85 L 1,0.15 L 0.85,0 L 0.15,0 Z M 0,0.15 Q 0.15,0.15 0.15,0 M 0.85,0 Q 0.85,0.15 1,0.15 M 1,0.85 Q 0.85,0.85 0.85,1 M 0.15,1 Q 0.15,0.85 0,0.85" />
       </clipPath>
       
       <!-- Bevel (small beveled corners, ~15%) -->
@@ -285,9 +285,9 @@
         <path d="M 0.5,0 L 1,0.38 L 0.81,1 L 0.19,1 L 0,0.38 Z" />
       </clipPath>
       
-      <!-- Notch (sharp inward cuts at corners) -->
+      <!-- Notch (square cuts at corners) -->
       <clipPath id="notch-clip" clipPathUnits="objectBoundingBox">
-        <path d="M 0,0.1 L 0.1,0 L 0.9,0 L 1,0.1 L 1,0.9 L 0.9,1 L 0.1,1 L 0,0.9 Z" />
+        <path d="M 0.1,0 L 0.9,0 L 0.9,0.1 L 1,0.1 L 1,0.9 L 0.9,0.9 L 0.9,1 L 0.1,1 L 0.1,0.9 L 0,0.9 L 0,0.1 L 0.1,0.1 Z" />
       </clipPath>
     </defs>
   </svg>
