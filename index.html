@@ -355,17 +355,20 @@
     // Load settings on startup
     loadSettings();
 
+    const CORNER_SIZE_PERCENT = 33;
+    const CENTER_SIZE_PERCENT = 60;
+    const SIDE_SIZE_PERCENT = 47;
     // Position configuration - adjust these values
     const POSITION_CONFIG = {
-      topLeft: { sizePercent: 25, offsetX: 20, offsetY: 20 },
-      top: { sizePercent: 25, offsetY: 20 },
-      topRight: { sizePercent: 25, offsetX: 20, offsetY: 20 },
-      left: { sizePercent: 25, offsetX: 20 },
-      center: { sizePercent: 30 },
-      right: { sizePercent: 25, offsetX: 20 },
-      bottomLeft: { sizePercent: 25, offsetX: 20, offsetY: 20 },
-      bottom: { sizePercent: 25, offsetY: 20 },
-      bottomRight: { sizePercent: 25, offsetX: 20, offsetY: 20 }
+      topLeft: { sizePercent: CORNER_SIZE_PERCENT, offsetX: 20, offsetY: 20 },
+      top: { sizePercent: SIDE_SIZE_PERCENT, offsetY: 20 },
+      topRight: { sizePercent: CORNER_SIZE_PERCENT, offsetX: 20, offsetY: 20 },
+      left: { sizePercent: SIDE_SIZE_PERCENT, offsetX: 20 },
+      center: { sizePercent: CENTER_SIZE_PERCENT },
+      right: { sizePercent: SIDE_SIZE_PERCENT, offsetX: 20 },
+      bottomLeft: { sizePercent: CORNER_SIZE_PERCENT, offsetX: 20, offsetY: 20 },
+      bottom: { sizePercent: SIDE_SIZE_PERCENT, offsetY: 20 },
+      bottomRight: { sizePercent: CORNER_SIZE_PERCENT, offsetX: 20, offsetY: 20 }
     };
 
     // Show handles when mouse is near corners
