@@ -59,7 +59,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
       grid-template-rows: 1fr 1fr 1fr;
-      gap: 4px;
+      gap: 3px;
     }
 
     .menu-button {
@@ -92,9 +92,19 @@
       grid-row: 1;
     }
 
+    #menu-top {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
     #menu-tr {
       grid-column: 3;
       grid-row: 1;
+    }
+
+    #menu-left {
+      grid-column: 1;
+      grid-row: 2;
     }
 
     #menu-center {
@@ -108,8 +118,18 @@
       background: rgba(200, 200, 255, 1);
     }
 
+    #menu-right {
+      grid-column: 3;
+      grid-row: 2;
+    }
+
     #menu-bl {
       grid-column: 1;
+      grid-row: 3;
+    }
+
+    #menu-bottom {
+      grid-column: 2;
       grid-row: 3;
     }
 
@@ -177,9 +197,13 @@
   
   <div id="context-menu">
     <button class="menu-button" id="menu-tl">↖</button>
+    <button class="menu-button" id="menu-top">↑</button>
     <button class="menu-button" id="menu-tr">↗</button>
+    <button class="menu-button" id="menu-left">←</button>
     <button class="menu-button" id="menu-center">●</button>
+    <button class="menu-button" id="menu-right">→</button>
     <button class="menu-button" id="menu-bl">↙</button>
+    <button class="menu-button" id="menu-bottom">↓</button>
     <button class="menu-button" id="menu-br">↘</button>
   </div>
 
@@ -192,10 +216,14 @@
     // Position configuration - adjust these values
     const POSITION_CONFIG = {
       topLeft: { sizePercent: 25, offsetX: 20, offsetY: 20 },
+      top: { sizePercent: 25, offsetY: 20 },
       topRight: { sizePercent: 25, offsetX: 20, offsetY: 20 },
+      left: { sizePercent: 25, offsetX: 20 },
+      center: { sizePercent: 30 },
+      right: { sizePercent: 25, offsetX: 20 },
       bottomLeft: { sizePercent: 25, offsetX: 20, offsetY: 20 },
-      bottomRight: { sizePercent: 25, offsetX: 20, offsetY: 20 },
-      center: { sizePercent: 30 }
+      bottom: { sizePercent: 25, offsetY: 20 },
+      bottomRight: { sizePercent: 25, offsetX: 20, offsetY: 20 }
     };
 
     // Show handles when mouse is near corners
@@ -299,11 +327,27 @@
 
     window.addEventListener('mousemove', globalMouseMove);
 
-    // Also update on mouse enter to handle cases where mouse enters from outside
-    window.addEventListener('mouseenter', (e) => {
+    // Periodically check if cursor is outside window using screen.getCursorScreenPoint
+    let cursorCheckInterval = setInterval(() => {
       if (isResizing) return;
-      updateHandleVisibility(e.clientX, e.clientY);
-    });
+      
+      const isCursorInside = ipcRenderer.sendSync('is-cursor-inside');
+      
+      if (!isCursorInside) {
+        // Hide all handles when cursor is outside
+        const handles = [handleTL, handleTR, handleBL, handleBR];
+        handles.forEach(handle => {
+          if (!handle.classList.contains('fade-out')) {
+            handle.classList.add('fade-out');
+          }
+        });
+        
+        // Clear debug canvas
+        if (DEBUG) {
+          debugCtx.clearRect(0, 0, debugCanvas.width, debugCanvas.height);
+        }
+      }
+    }, 100); // Check every 100ms
 
     // Manual window dragging for frameless window
     let isDraggingWindow = false;
@@ -398,21 +442,37 @@
           x = workArea.x + config.offsetX;
           y = workArea.y + config.offsetY;
           break;
+        case 'top':
+          x = workArea.x + (workArea.width - size) / 2;
+          y = workArea.y + config.offsetY;
+          break;
         case 'topRight':
           x = workArea.x + workArea.width - size - config.offsetX;
           y = workArea.y + config.offsetY;
+          break;
+        case 'left':
+          x = workArea.x + config.offsetX;
+          y = workArea.y + (workArea.height - size) / 2;
+          break;
+        case 'center':
+          x = workArea.x + (workArea.width - size) / 2;
+          y = workArea.y + (workArea.height - size) / 2;
+          break;
+        case 'right':
+          x = workArea.x + workArea.width - size - config.offsetX;
+          y = workArea.y + (workArea.height - size) / 2;
           break;
         case 'bottomLeft':
           x = workArea.x + config.offsetX;
           y = workArea.y + workArea.height - size - config.offsetY;
           break;
+        case 'bottom':
+          x = workArea.x + (workArea.width - size) / 2;
+          y = workArea.y + workArea.height - size - config.offsetY;
+          break;
         case 'bottomRight':
           x = workArea.x + workArea.width - size - config.offsetX;
           y = workArea.y + workArea.height - size - config.offsetY;
-          break;
-        case 'center':
-          x = workArea.x + (workArea.width - size) / 2;
-          y = workArea.y + (workArea.height - size) / 2;
           break;
       }
       
@@ -428,10 +488,14 @@
 
     // Attach button handlers
     document.getElementById('menu-tl').addEventListener('click', () => positionWindow('topLeft'));
+    document.getElementById('menu-top').addEventListener('click', () => positionWindow('top'));
     document.getElementById('menu-tr').addEventListener('click', () => positionWindow('topRight'));
-    document.getElementById('menu-bl').addEventListener('click', () => positionWindow('bottomLeft'));
-    document.getElementById('menu-br').addEventListener('click', () => positionWindow('bottomRight'));
+    document.getElementById('menu-left').addEventListener('click', () => positionWindow('left'));
     document.getElementById('menu-center').addEventListener('click', () => positionWindow('center'));
+    document.getElementById('menu-right').addEventListener('click', () => positionWindow('right'));
+    document.getElementById('menu-bl').addEventListener('click', () => positionWindow('bottomLeft'));
+    document.getElementById('menu-bottom').addEventListener('click', () => positionWindow('bottom'));
+    document.getElementById('menu-br').addEventListener('click', () => positionWindow('bottomRight'));
 
     // Resize functionality
     const handles = document.querySelectorAll('.resize-handle');

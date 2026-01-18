@@ -78,6 +78,20 @@ function createWindow() {
     
     event.returnValue = currentDisplay.workArea;
   });
+
+  // Check if cursor is inside window bounds
+  ipcMain.on('is-cursor-inside', (event) => {
+    const { screen } = require('electron');
+    const cursorPos = screen.getCursorScreenPoint();
+    const bounds = mainWindow.getBounds();
+    
+    const inside = cursorPos.x >= bounds.x && 
+                   cursorPos.x <= bounds.x + bounds.width &&
+                   cursorPos.y >= bounds.y && 
+                   cursorPos.y <= bounds.y + bounds.height;
+    
+    event.returnValue = inside;
+  });
 }
 
 app.whenReady().then(() => {
