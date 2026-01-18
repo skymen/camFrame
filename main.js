@@ -119,6 +119,17 @@ function createMenu() {
           }
         },
         {
+          label: 'Bevel',
+          type: 'radio',
+          checked: currentMask === 'bevel',
+          click: () => {
+            currentMask = 'bevel';
+            if (mainWindow) {
+              mainWindow.webContents.send('set-mask', 'bevel');
+            }
+          }
+        },
+        {
           label: 'Octagon',
           type: 'radio',
           checked: currentMask === 'octagon',

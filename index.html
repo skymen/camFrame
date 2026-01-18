@@ -63,6 +63,11 @@
       clip-path: url(#scoop-clip);
     }
 
+    #video-container.mask-bevel {
+      border-radius: 0;
+      clip-path: url(#bevel-clip);
+    }
+
     #video-container.mask-octagon {
       border-radius: 0;
       clip-path: url(#octagon-clip);
@@ -255,14 +260,19 @@
         <path d="M 0.5,0 C 0.1,0 0,0.1 0,0.5 C 0,0.9 0.1,1 0.5,1 C 0.9,1 1,0.9 1,0.5 C 1,0.1 0.9,0 0.5,0 Z" />
       </clipPath>
       
-      <!-- Scoop (inverted rounded corners) -->
+      <!-- Scoop (inward curved corners) -->
       <clipPath id="scoop-clip" clipPathUnits="objectBoundingBox">
-        <path d="M 0,0 L 0.15,0 Q 0,0 0,0.15 L 0,0.85 Q 0,1 0.15,1 L 0.85,1 Q 1,1 1,0.85 L 1,0.15 Q 1,0 0.85,0 Z" />
+        <path d="M 0,0.1 Q 0.1,0 0.1,0 L 0.9,0 Q 1,0 1,0.1 L 1,0.9 Q 1,1 0.9,1 L 0.1,1 Q 0,1 0,0.9 Z" />
       </clipPath>
       
-      <!-- Octagon (beveled corners) -->
-      <clipPath id="octagon-clip" clipPathUnits="objectBoundingBox">
+      <!-- Bevel (small beveled corners, ~15%) -->
+      <clipPath id="bevel-clip" clipPathUnits="objectBoundingBox">
         <path d="M 0.15,0 L 0.85,0 L 1,0.15 L 1,0.85 L 0.85,1 L 0.15,1 L 0,0.85 L 0,0.15 Z" />
+      </clipPath>
+      
+      <!-- Octagon (33% corner cuts) -->
+      <clipPath id="octagon-clip" clipPathUnits="objectBoundingBox">
+        <path d="M 0.33,0 L 0.67,0 L 1,0.33 L 1,0.67 L 0.67,1 L 0.33,1 L 0,0.67 L 0,0.33 Z" />
       </clipPath>
       
       <!-- Hexagon (vertical orientation) -->
@@ -275,9 +285,9 @@
         <path d="M 0.5,0 L 1,0.38 L 0.81,1 L 0.19,1 L 0,0.38 Z" />
       </clipPath>
       
-      <!-- Notch (small cuts at corners) -->
+      <!-- Notch (sharp inward cuts at corners) -->
       <clipPath id="notch-clip" clipPathUnits="objectBoundingBox">
-        <path d="M 0.05,0 L 0.95,0 L 1,0.05 L 1,0.95 L 0.95,1 L 0.05,1 L 0,0.95 L 0,0.05 Z" />
+        <path d="M 0,0.1 L 0.1,0 L 0.9,0 L 1,0.1 L 1,0.9 L 0.9,1 L 0.1,1 L 0,0.9 Z" />
       </clipPath>
     </defs>
   </svg>
