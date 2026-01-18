@@ -18,6 +18,10 @@
       background: transparent;
       cursor: move;
     }
+    
+    html {
+      background: transparent;
+    }
 
     #circle {
       position: absolute;
@@ -29,6 +33,7 @@
       border: 3px solid rgba(255, 255, 255, 0.8);
       border-radius: 50%;
       pointer-events: none;
+      box-sizing: border-box;
     }
 
     #debug-canvas {
@@ -117,9 +122,19 @@
     const resizeCanvas = () => {
       debugCanvas.width = window.innerWidth;
       debugCanvas.height = window.innerHeight;
+      // Force a repaint
+      if (DEBUG) {
+        debugCtx.clearRect(0, 0, debugCanvas.width, debugCanvas.height);
+      }
     };
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
+    
+    // Force repaint on resize to prevent ghosting
+    let resizeObserver = new ResizeObserver(() => {
+      resizeCanvas();
+    });
+    resizeObserver.observe(document.body);
 
     // Get handle elements
     const handleTL = document.getElementById('handle-tl');

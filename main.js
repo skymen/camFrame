@@ -18,12 +18,15 @@ function createWindow() {
     width: 400,
     height: 400,
     transparent: true,
-    frame: true,
+    frame: false,
     alwaysOnTop: true,
     resizable: false,
+    hasShadow: false,
+    backgroundColor: '#00000000',
     webPreferences: {
       nodeIntegration: true,
-      contextIsolation: false
+      contextIsolation: false,
+      backgroundThrottling: false
     }
   });
 
@@ -36,12 +39,16 @@ function createWindow() {
   ipcMain.on('resize-window', (event, bounds) => {
     if (mainWindow) {
       // Ensure all values are integers
-      mainWindow.setBounds({
+      const newBounds = {
         x: Math.round(bounds.x),
         y: Math.round(bounds.y),
         width: Math.round(bounds.width),
         height: Math.round(bounds.height)
-      });
+      };
+      mainWindow.setBounds(newBounds);
+      
+      // Force a repaint to prevent ghosting on transparent windows
+      mainWindow.webContents.invalidate();
     }
   });
 
