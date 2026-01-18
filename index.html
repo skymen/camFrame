@@ -46,6 +46,78 @@
       z-index: 999;
     }
 
+    #context-menu {
+      position: fixed;
+      display: none;
+      width: 120px;
+      height: 120px;
+      z-index: 10000;
+      pointer-events: auto;
+    }
+
+    #context-menu.visible {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: 1fr 1fr 1fr;
+      gap: 4px;
+    }
+
+    .menu-button {
+      background: rgba(255, 255, 255, 0.9);
+      border: 2px solid rgba(100, 100, 100, 0.6);
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: bold;
+      color: #333;
+      transition: all 0.15s ease;
+      -webkit-app-region: no-drag;
+    }
+
+    .menu-button:hover {
+      background: rgba(255, 255, 255, 1);
+      border-color: rgba(100, 100, 100, 0.9);
+      transform: scale(1.05);
+    }
+
+    .menu-button:active {
+      transform: scale(0.95);
+    }
+
+    #menu-tl {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    #menu-tr {
+      grid-column: 3;
+      grid-row: 1;
+    }
+
+    #menu-center {
+      grid-column: 2;
+      grid-row: 2;
+      background: rgba(200, 200, 255, 0.9);
+      font-size: 14px;
+    }
+
+    #menu-center:hover {
+      background: rgba(200, 200, 255, 1);
+    }
+
+    #menu-bl {
+      grid-column: 1;
+      grid-row: 3;
+    }
+
+    #menu-br {
+      grid-column: 3;
+      grid-row: 3;
+    }
+
     .resize-handle {
       position: fixed;
       width: 24px;
@@ -102,12 +174,29 @@
   <div id="handle-tr" class="resize-handle fade-out"></div>
   <div id="handle-bl" class="resize-handle fade-out"></div>
   <div id="handle-br" class="resize-handle fade-out"></div>
+  
+  <div id="context-menu">
+    <button class="menu-button" id="menu-tl">↖</button>
+    <button class="menu-button" id="menu-tr">↗</button>
+    <button class="menu-button" id="menu-center">●</button>
+    <button class="menu-button" id="menu-bl">↙</button>
+    <button class="menu-button" id="menu-br">↘</button>
+  </div>
 
   <script>
     const { ipcRenderer } = require('electron');
 
     // Debug mode - set to true to see distance lines
     const DEBUG = false;
+
+    // Position configuration - adjust these values
+    const POSITION_CONFIG = {
+      topLeft: { sizePercent: 25, offsetX: 20, offsetY: 20 },
+      topRight: { sizePercent: 25, offsetX: 20, offsetY: 20 },
+      bottomLeft: { sizePercent: 25, offsetX: 20, offsetY: 20 },
+      bottomRight: { sizePercent: 25, offsetX: 20, offsetY: 20 },
+      center: { sizePercent: 30 }
+    };
 
     // Show handles when mouse is near corners
     const HANDLE_FADE_THRESHOLD = 80;
@@ -255,6 +344,94 @@
       document.addEventListener('mousemove', onDragMove);
       document.addEventListener('mouseup', onDragEnd);
     });
+
+    // Context menu functionality
+    const contextMenu = document.getElementById('context-menu');
+    let menuVisible = false;
+
+    // Show context menu on right click
+    document.body.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      
+      if (menuVisible) {
+        hideContextMenu();
+        return;
+      }
+      
+      // Position menu at mouse location
+      contextMenu.style.left = (e.clientX - 60) + 'px';
+      contextMenu.style.top = (e.clientY - 60) + 'px';
+      contextMenu.classList.add('visible');
+      menuVisible = true;
+    });
+
+    // Hide menu when clicking outside
+    document.addEventListener('click', (e) => {
+      if (menuVisible && !contextMenu.contains(e.target)) {
+        hideContextMenu();
+      }
+    });
+
+    function hideContextMenu() {
+      contextMenu.classList.remove('visible');
+      menuVisible = false;
+    }
+
+    // Get screen dimensions
+    function getScreenInfo() {
+      return ipcRenderer.sendSync('get-screen-info');
+    }
+
+    // Position window to corner or center
+    function positionWindow(position) {
+      const workArea = getScreenInfo();
+      const config = POSITION_CONFIG[position];
+      
+      // Calculate size based on minimum of screen width/height
+      const minDimension = Math.min(workArea.width, workArea.height);
+      const size = Math.round(minDimension * (config.sizePercent / 100));
+      
+      let x, y;
+      
+      switch (position) {
+        case 'topLeft':
+          x = workArea.x + config.offsetX;
+          y = workArea.y + config.offsetY;
+          break;
+        case 'topRight':
+          x = workArea.x + workArea.width - size - config.offsetX;
+          y = workArea.y + config.offsetY;
+          break;
+        case 'bottomLeft':
+          x = workArea.x + config.offsetX;
+          y = workArea.y + workArea.height - size - config.offsetY;
+          break;
+        case 'bottomRight':
+          x = workArea.x + workArea.width - size - config.offsetX;
+          y = workArea.y + workArea.height - size - config.offsetY;
+          break;
+        case 'center':
+          x = workArea.x + (workArea.width - size) / 2;
+          y = workArea.y + (workArea.height - size) / 2;
+          break;
+      }
+      
+      ipcRenderer.send('resize-window', {
+        x: Math.round(x),
+        y: Math.round(y),
+        width: size,
+        height: size
+      });
+      
+      hideContextMenu();
+    }
+
+    // Attach button handlers
+    document.getElementById('menu-tl').addEventListener('click', () => positionWindow('topLeft'));
+    document.getElementById('menu-tr').addEventListener('click', () => positionWindow('topRight'));
+    document.getElementById('menu-bl').addEventListener('click', () => positionWindow('bottomLeft'));
+    document.getElementById('menu-br').addEventListener('click', () => positionWindow('bottomRight'));
+    document.getElementById('menu-center').addEventListener('click', () => positionWindow('center'));
 
     // Resize functionality
     const handles = document.querySelectorAll('.resize-handle');

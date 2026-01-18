@@ -58,6 +58,26 @@ function createWindow() {
       event.returnValue = mainWindow.getBounds();
     }
   });
+
+  // Get screen info for positioning
+  ipcMain.on('get-screen-info', (event) => {
+    const { screen } = require('electron');
+    const currentBounds = mainWindow.getBounds();
+    const displays = screen.getAllDisplays();
+    
+    // Find which display the window is on
+    let currentDisplay = displays[0];
+    for (const display of displays) {
+      const area = display.workArea;
+      if (currentBounds.x >= area.x && currentBounds.x < area.x + area.width &&
+          currentBounds.y >= area.y && currentBounds.y < area.y + area.height) {
+        currentDisplay = display;
+        break;
+      }
+    }
+    
+    event.returnValue = currentDisplay.workArea;
+  });
 }
 
 app.whenReady().then(() => {
