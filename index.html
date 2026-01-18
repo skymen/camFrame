@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Camera Overlay</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: transparent;
+      cursor: move;
+      -webkit-app-region: drag;
+    }
+
+    #circle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: calc(100% - 60px);
+      height: calc(100% - 60px);
+      border: 3px solid rgba(255, 255, 255, 0.8);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .resize-handle {
+      position: fixed;
+      width: 24px;
+      height: 24px;
+      background: rgba(255, 255, 255, 0.7);
+      border: 2px solid rgba(100, 100, 100, 0.5);
+      border-radius: 50%;
+      opacity: 1;
+      transition: opacity 0.3s ease;
+      -webkit-app-region: no-drag;
+      z-index: 1000;
+      pointer-events: auto;
+    }
+
+    .resize-handle.fade-out {
+      opacity: 0;
+    }
+
+    .resize-handle:hover {
+      background: rgba(255, 255, 255, 0.95);
+      border-color: rgba(100, 100, 100, 0.8);
+    }
+
+    #handle-tl {
+      top: 5px;
+      left: 5px;
+      cursor: nwse-resize;
+    }
+
+    #handle-tr {
+      top: 5px;
+      right: 5px;
+      cursor: nesw-resize;
+    }
+
+    #handle-bl {
+      bottom: 5px;
+      left: 5px;
+      cursor: nesw-resize;
+    }
+
+    #handle-br {
+      bottom: 5px;
+      right: 5px;
+      cursor: nwse-resize;
+    }
+  </style>
+</head>
+<body>
+  <div id="circle"></div>
+  <div id="handle-tl" class="resize-handle fade-out"></div>
+  <div id="handle-tr" class="resize-handle fade-out"></div>
+  <div id="handle-bl" class="resize-handle fade-out"></div>
+  <div id="handle-br" class="resize-handle fade-out"></div>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+
+    // Show handles when mouse is near corners
+    const HANDLE_FADE_THRESHOLD = 50;
+    let isResizing = false;
+
+    // Get handle elements
+    const handleTL = document.getElementById('handle-tl');
+    const handleTR = document.getElementById('handle-tr');
+    const handleBL = document.getElementById('handle-bl');
+    const handleBR = document.getElementById('handle-br');
+
+    // Helper function to calculate distance between two points
+    const getDistance = (x1, y1, x2, y2) => {
+      return Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+    };
+
+    // Helper function to get handle center position
+    const getHandleCenter = (handle) => {
+      const rect = handle.getBoundingClientRect();
+      return {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2
+      };
+    };
+
+    // Update handle visibility based on mouse position
+    const updateHandleVisibility = (mouseX, mouseY) => {
+      const handles = [handleTL, handleTR, handleBL, handleBR];
+      handles.forEach(handle => {
+        const center = getHandleCenter(handle);
+        const distance = getDistance(mouseX, mouseY, center.x, center.y);
+        
+        const shouldFadeOut = distance > HANDLE_FADE_THRESHOLD;
+        const isFadedOut = handle.classList.contains('fade-out');
+        
+        if (shouldFadeOut && !isFadedOut) {
+          handle.classList.add('fade-out');
+        } else if (!shouldFadeOut && isFadedOut) {
+          handle.classList.remove('fade-out');
+        }
+      });
+    };
+
+    // Track handle visibility based on mouse distance
+    document.addEventListener('mousemove', (e) => {
+      if (isResizing) return;
+      updateHandleVisibility(e.clientX, e.clientY);
+    });
+
+    // Also update on mouse enter to handle cases where mouse enters from outside
+    document.addEventListener('mouseenter', (e) => {
+      if (isResizing) return;
+      updateHandleVisibility(e.clientX, e.clientY);
+    });
+
+    // Resize functionality
+    const handles = document.querySelectorAll('.resize-handle');
+    
+    handles.forEach(handle => {
+      handle.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        isResizing = true;
+
+        const startX = e.screenX;
+        const startY = e.screenY;
+        const startBounds = ipcRenderer.sendSync('get-bounds');
+        const handleId = handle.id;
+        
+        // Store the initial aspect ratio when drag starts
+        const initialAspectRatio = startBounds.width / startBounds.height;
+        
+        // Track current mouse position
+        let lastMouseEvent = e;
+
+        const calculateBounds = (mouseEvent, shiftOverride = null) => {
+          // Check if shift is currently pressed during the move
+          const keepAspectRatio = shiftOverride ?? mouseEvent.shiftKey;
+          
+          const deltaX = mouseEvent.screenX - startX;
+          const deltaY = mouseEvent.screenY - startY;
+
+          let newBounds = { ...startBounds };
+
+          switch (handleId) {
+            case 'handle-tl':
+              if (keepAspectRatio) {
+                // Use the larger delta to determine size change
+                const avgDelta = (deltaX + deltaY) / 2;
+                newBounds.width = startBounds.width - avgDelta;
+                newBounds.height = newBounds.width / initialAspectRatio;
+                newBounds.x = startBounds.x + (startBounds.width - newBounds.width);
+                newBounds.y = startBounds.y + (startBounds.height - newBounds.height);
+              } else {
+                newBounds.x = startBounds.x + deltaX;
+                newBounds.y = startBounds.y + deltaY;
+                newBounds.width = startBounds.width - deltaX;
+                newBounds.height = startBounds.height - deltaY;
+              }
+              break;
+            case 'handle-tr':
+              if (keepAspectRatio) {
+                const avgDelta = (deltaX - deltaY) / 2;
+                newBounds.width = startBounds.width + avgDelta;
+                newBounds.height = newBounds.width / initialAspectRatio;
+                newBounds.y = startBounds.y + (startBounds.height - newBounds.height);
+              } else {
+                newBounds.y = startBounds.y + deltaY;
+                newBounds.width = startBounds.width + deltaX;
+                newBounds.height = startBounds.height - deltaY;
+              }
+              break;
+            case 'handle-bl':
+              if (keepAspectRatio) {
+                const avgDelta = (-deltaX + deltaY) / 2;
+                newBounds.width = startBounds.width + avgDelta;
+                newBounds.height = newBounds.width / initialAspectRatio;
+                newBounds.x = startBounds.x + (startBounds.width - newBounds.width);
+              } else {
+                newBounds.x = startBounds.x + deltaX;
+                newBounds.width = startBounds.width - deltaX;
+                newBounds.height = startBounds.height + deltaY;
+              }
+              break;
+            case 'handle-br':
+              if (keepAspectRatio) {
+                const avgDelta = (deltaX + deltaY) / 2;
+                newBounds.width = startBounds.width + avgDelta;
+                newBounds.height = newBounds.width / initialAspectRatio;
+              } else {
+                newBounds.width = startBounds.width + deltaX;
+                newBounds.height = startBounds.height + deltaY;
+              }
+              break;
+          }
+
+          // Enforce minimum size
+          if (newBounds.width < 100) newBounds.width = 100;
+          if (newBounds.height < 100) newBounds.height = 100;
+
+          return newBounds;
+        };
+
+        const onMouseMove = (moveEvent) => {
+          lastMouseEvent = moveEvent;
+          const newBounds = calculateBounds(moveEvent);
+          ipcRenderer.send('resize-window', newBounds);
+
+          
+        };
+
+        const onKeyChange = (keyEvent) => {
+          const newBounds = calculateBounds(lastMouseEvent, keyEvent.shiftKey);
+          ipcRenderer.send('resize-window', newBounds);
+        };
+
+        const onMouseUp = (upEvent) => {
+          isResizing = false;
+          document.removeEventListener('mousemove', onMouseMove);
+          document.removeEventListener('mouseup', onMouseUp);
+          document.removeEventListener('keydown', onKeyChange);
+          document.removeEventListener('keyup', onKeyChange);
+          
+          // Update handle visibility after resizing ends
+          updateHandleVisibility(upEvent.clientX, upEvent.clientY);
+        };
+
+        document.addEventListener('mousemove', onMouseMove);
+        document.addEventListener('mouseup', onMouseUp);
+        document.addEventListener('keydown', onKeyChange);
+        document.addEventListener('keyup', onKeyChange);
+      });
+    });
+  </script>
+</body>
+</html>
