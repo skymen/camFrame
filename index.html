@@ -55,8 +55,32 @@
 
     #video-container.mask-squircle {
       border-radius: 0;
-      /* Using SVG clip-path for true squircle shape */
       clip-path: url(#squircle-clip);
+    }
+
+    #video-container.mask-scoop {
+      border-radius: 0;
+      clip-path: url(#scoop-clip);
+    }
+
+    #video-container.mask-octagon {
+      border-radius: 0;
+      clip-path: url(#octagon-clip);
+    }
+
+    #video-container.mask-hexagon {
+      border-radius: 0;
+      clip-path: url(#hexagon-clip);
+    }
+
+    #video-container.mask-pentagon {
+      border-radius: 0;
+      clip-path: url(#pentagon-clip);
+    }
+
+    #video-container.mask-notch {
+      border-radius: 0;
+      clip-path: url(#notch-clip);
     }
 
     #video-container.mask-ellipse {
@@ -226,8 +250,34 @@
   <!-- SVG definitions for clip paths -->
   <svg width="0" height="0" style="position: absolute;">
     <defs>
+      <!-- Squircle -->
       <clipPath id="squircle-clip" clipPathUnits="objectBoundingBox">
         <path d="M 0.5,0 C 0.1,0 0,0.1 0,0.5 C 0,0.9 0.1,1 0.5,1 C 0.9,1 1,0.9 1,0.5 C 1,0.1 0.9,0 0.5,0 Z" />
+      </clipPath>
+      
+      <!-- Scoop (inverted rounded corners) -->
+      <clipPath id="scoop-clip" clipPathUnits="objectBoundingBox">
+        <path d="M 0,0 L 0.15,0 Q 0,0 0,0.15 L 0,0.85 Q 0,1 0.15,1 L 0.85,1 Q 1,1 1,0.85 L 1,0.15 Q 1,0 0.85,0 Z" />
+      </clipPath>
+      
+      <!-- Octagon (beveled corners) -->
+      <clipPath id="octagon-clip" clipPathUnits="objectBoundingBox">
+        <path d="M 0.15,0 L 0.85,0 L 1,0.15 L 1,0.85 L 0.85,1 L 0.15,1 L 0,0.85 L 0,0.15 Z" />
+      </clipPath>
+      
+      <!-- Hexagon (vertical orientation) -->
+      <clipPath id="hexagon-clip" clipPathUnits="objectBoundingBox">
+        <path d="M 0.5,0 L 1,0.25 L 1,0.75 L 0.5,1 L 0,0.75 L 0,0.25 Z" />
+      </clipPath>
+      
+      <!-- Pentagon (point up) -->
+      <clipPath id="pentagon-clip" clipPathUnits="objectBoundingBox">
+        <path d="M 0.5,0 L 1,0.38 L 0.81,1 L 0.19,1 L 0,0.38 Z" />
+      </clipPath>
+      
+      <!-- Notch (small cuts at corners) -->
+      <clipPath id="notch-clip" clipPathUnits="objectBoundingBox">
+        <path d="M 0.05,0 L 0.95,0 L 1,0.05 L 1,0.95 L 0.95,1 L 0.05,1 L 0,0.95 L 0,0.05 Z" />
       </clipPath>
     </defs>
   </svg>

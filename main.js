@@ -108,6 +108,62 @@ function createMenu() {
           }
         },
         {
+          label: 'Scoop',
+          type: 'radio',
+          checked: currentMask === 'scoop',
+          click: () => {
+            currentMask = 'scoop';
+            if (mainWindow) {
+              mainWindow.webContents.send('set-mask', 'scoop');
+            }
+          }
+        },
+        {
+          label: 'Octagon',
+          type: 'radio',
+          checked: currentMask === 'octagon',
+          click: () => {
+            currentMask = 'octagon';
+            if (mainWindow) {
+              mainWindow.webContents.send('set-mask', 'octagon');
+            }
+          }
+        },
+        {
+          label: 'Hexagon',
+          type: 'radio',
+          checked: currentMask === 'hexagon',
+          click: () => {
+            currentMask = 'hexagon';
+            if (mainWindow) {
+              mainWindow.webContents.send('set-mask', 'hexagon');
+            }
+          }
+        },
+        {
+          label: 'Pentagon',
+          type: 'radio',
+          checked: currentMask === 'pentagon',
+          click: () => {
+            currentMask = 'pentagon';
+            if (mainWindow) {
+              mainWindow.webContents.send('set-mask', 'pentagon');
+            }
+          }
+        },
+        {
+          label: 'Notch',
+          type: 'radio',
+          checked: currentMask === 'notch',
+          click: () => {
+            currentMask = 'notch';
+            if (mainWindow) {
+              mainWindow.webContents.send('set-mask', 'notch');
+            }
+          }
+        },
+        { type: 'separator' },
+        {
           label: 'Ellipse',
           type: 'radio',
           checked: currentMask === 'ellipse',
