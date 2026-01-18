@@ -18,7 +18,7 @@ function createWindow() {
     width: 400,
     height: 400,
     transparent: true,
-    frame: false,
+    frame: true,
     alwaysOnTop: true,
     resizable: false,
     webPreferences: {

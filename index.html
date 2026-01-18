@@ -17,7 +17,6 @@
       overflow: hidden;
       background: transparent;
       cursor: move;
-      -webkit-app-region: drag;
     }
 
     #circle {
@@ -30,6 +29,16 @@
       border: 3px solid rgba(255, 255, 255, 0.8);
       border-radius: 50%;
       pointer-events: none;
+    }
+
+    #debug-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
     }
 
     .resize-handle {
@@ -48,6 +57,7 @@
 
     .resize-handle.fade-out {
       opacity: 0;
+      pointer-events: none;
     }
 
     .resize-handle:hover {
@@ -81,6 +91,7 @@
   </style>
 </head>
 <body>
+  <canvas id="debug-canvas"></canvas>
   <div id="circle"></div>
   <div id="handle-tl" class="resize-handle fade-out"></div>
   <div id="handle-tr" class="resize-handle fade-out"></div>
@@ -90,9 +101,25 @@
   <script>
     const { ipcRenderer } = require('electron');
 
+    // Debug mode - set to true to see distance lines
+    const DEBUG = false;
+
     // Show handles when mouse is near corners
-    const HANDLE_FADE_THRESHOLD = 50;
+    const HANDLE_FADE_THRESHOLD = 80;
     let isResizing = false;
+    let activeHandle = null;
+
+    // Setup debug canvas
+    const debugCanvas = document.getElementById('debug-canvas');
+    const debugCtx = debugCanvas.getContext('2d');
+    
+    // Resize canvas to match window size
+    const resizeCanvas = () => {
+      debugCanvas.width = window.innerWidth;
+      debugCanvas.height = window.innerHeight;
+    };
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
 
     // Get handle elements
     const handleTL = document.getElementById('handle-tl');
@@ -117,9 +144,37 @@
     // Update handle visibility based on mouse position
     const updateHandleVisibility = (mouseX, mouseY) => {
       const handles = [handleTL, handleTR, handleBL, handleBR];
+      
+      // Clear canvas for debug drawing
+      if (DEBUG) {
+        debugCtx.clearRect(0, 0, debugCanvas.width, debugCanvas.height);
+      }
+      
       handles.forEach(handle => {
         const center = getHandleCenter(handle);
         const distance = getDistance(mouseX, mouseY, center.x, center.y);
+        
+        // Draw debug line
+        if (DEBUG) {
+          debugCtx.beginPath();
+          debugCtx.moveTo(center.x, center.y);
+          debugCtx.lineTo(mouseX, mouseY);
+          debugCtx.strokeStyle = distance > HANDLE_FADE_THRESHOLD ? 'rgba(255, 0, 0, 0.5)' : 'rgba(0, 255, 0, 0.5)';
+          debugCtx.lineWidth = 2;
+          debugCtx.stroke();
+          
+          // Draw distance text
+          const midX = (center.x + mouseX) / 2;
+          const midY = (center.y + mouseY) / 2;
+          debugCtx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+          debugCtx.font = '12px monospace';
+          debugCtx.fillText(Math.round(distance) + 'px', midX, midY);
+        }
+        
+        // Don't fade out the handle that's currently being dragged
+        if (handle === activeHandle) {
+          return;
+        }
         
         const shouldFadeOut = distance > HANDLE_FADE_THRESHOLD;
         const isFadedOut = handle.classList.contains('fade-out');
@@ -133,15 +188,57 @@
     };
 
     // Track handle visibility based on mouse distance
-    document.addEventListener('mousemove', (e) => {
+    const globalMouseMove = (e) => {
+      if (isResizing) return;
+      updateHandleVisibility(e.clientX, e.clientY);
+    };
+
+    window.addEventListener('mousemove', globalMouseMove);
+
+    // Also update on mouse enter to handle cases where mouse enters from outside
+    window.addEventListener('mouseenter', (e) => {
       if (isResizing) return;
       updateHandleVisibility(e.clientX, e.clientY);
     });
 
-    // Also update on mouse enter to handle cases where mouse enters from outside
-    document.addEventListener('mouseenter', (e) => {
-      if (isResizing) return;
-      updateHandleVisibility(e.clientX, e.clientY);
+    // Manual window dragging for frameless window
+    let isDraggingWindow = false;
+    let dragStartX, dragStartY;
+
+    document.body.addEventListener('mousedown', (e) => {
+      // Don't start window drag if clicking on a handle or already resizing
+      if (isResizing || e.target.classList.contains('resize-handle')) {
+        return;
+      }
+      
+      isDraggingWindow = true;
+      dragStartX = e.screenX;
+      dragStartY = e.screenY;
+      
+      const startBounds = ipcRenderer.sendSync('get-bounds');
+      
+      const onDragMove = (moveEvent) => {
+        if (!isDraggingWindow) return;
+        
+        const deltaX = moveEvent.screenX - dragStartX;
+        const deltaY = moveEvent.screenY - dragStartY;
+        
+        ipcRenderer.send('resize-window', {
+          x: startBounds.x + deltaX,
+          y: startBounds.y + deltaY,
+          width: startBounds.width,
+          height: startBounds.height
+        });
+      };
+      
+      const onDragEnd = () => {
+        isDraggingWindow = false;
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      };
+      
+      document.addEventListener('mousemove', onDragMove);
+      document.addEventListener('mouseup', onDragEnd);
     });
 
     // Resize functionality
@@ -152,6 +249,7 @@
         e.preventDefault();
         e.stopPropagation();
         isResizing = true;
+        activeHandle = handle;
 
         const startX = e.screenX;
         const startY = e.screenY;
@@ -232,12 +330,27 @@
           return newBounds;
         };
 
+        let animationFrameId = null;
+        
         const onMouseMove = (moveEvent) => {
           lastMouseEvent = moveEvent;
-          const newBounds = calculateBounds(moveEvent);
-          ipcRenderer.send('resize-window', newBounds);
-
           
+          // Use requestAnimationFrame to throttle updates
+          if (animationFrameId) {
+            return;
+          }
+          
+          animationFrameId = requestAnimationFrame(() => {
+            const newBounds = calculateBounds(lastMouseEvent);
+            ipcRenderer.send('resize-window', newBounds);
+            
+            // Update debug visualization during resize
+            if (DEBUG) {
+              updateHandleVisibility(lastMouseEvent.clientX, lastMouseEvent.clientY);
+            }
+            
+            animationFrameId = null;
+          });
         };
 
         const onKeyChange = (keyEvent) => {
@@ -247,6 +360,14 @@
 
         const onMouseUp = (upEvent) => {
           isResizing = false;
+          activeHandle = null;
+          
+          // Cancel any pending animation frame
+          if (animationFrameId) {
+            cancelAnimationFrame(animationFrameId);
+            animationFrameId = null;
+          }
+          
           document.removeEventListener('mousemove', onMouseMove);
           document.removeEventListener('mouseup', onMouseUp);
           document.removeEventListener('keydown', onKeyChange);
