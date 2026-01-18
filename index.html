@@ -23,17 +23,46 @@
       background: transparent;
     }
 
-    #circle {
+    #video-container {
       position: absolute;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
       width: calc(100% - 60px);
       height: calc(100% - 60px);
-      border: 3px solid rgba(255, 255, 255, 0.8);
-      border-radius: 50%;
       pointer-events: none;
+      overflow: hidden;
       box-sizing: border-box;
+    }
+
+    #camera-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Mask styles */
+    #video-container.mask-square {
+      border-radius: 0;
+    }
+
+    #video-container.mask-rounded-square {
+      border-radius: 20px;
+    }
+
+    #video-container.mask-squircle {
+      border-radius: 15%;
+    }
+
+    #video-container.mask-ellipse {
+      border-radius: 50%;
+    }
+
+    #video-container.mask-circle {
+      border-radius: 50%;
+      width: calc(min(100vw, 100vh) - 60px);
+      height: calc(min(100vw, 100vh) - 60px);
     }
 
     #debug-canvas {
@@ -189,7 +218,9 @@
 </head>
 <body>
   <canvas id="debug-canvas"></canvas>
-  <div id="circle"></div>
+  <div id="video-container" class="mask-ellipse">
+    <video id="camera-video" autoplay playsinline></video>
+  </div>
   <div id="handle-tl" class="resize-handle fade-out"></div>
   <div id="handle-tr" class="resize-handle fade-out"></div>
   <div id="handle-bl" class="resize-handle fade-out"></div>
@@ -212,6 +243,42 @@
 
     // Debug mode - set to true to see distance lines
     const DEBUG = false;
+
+    // Camera variables
+    let currentStream = null;
+    let availableCameras = [];
+    let selectedCameraId = null;
+    let selectedMask = 'ellipse';
+    const videoElement = document.getElementById('camera-video');
+    const videoContainer = document.getElementById('video-container');
+
+    // Load saved settings
+    function loadSettings() {
+      const savedCamera = localStorage.getItem('selectedCamera');
+      const savedMask = localStorage.getItem('selectedMask');
+      
+      if (savedCamera) {
+        selectedCameraId = savedCamera;
+      }
+      
+      if (savedMask) {
+        selectedMask = savedMask;
+        videoContainer.className = `mask-${savedMask}`;
+        // Notify main process of the saved mask
+        ipcRenderer.send('set-initial-mask', savedMask);
+      }
+    }
+
+    // Save settings
+    function saveSettings() {
+      if (selectedCameraId) {
+        localStorage.setItem('selectedCamera', selectedCameraId);
+      }
+      localStorage.setItem('selectedMask', selectedMask);
+    }
+
+    // Load settings on startup
+    loadSettings();
 
     // Position configuration - adjust these values
     const POSITION_CONFIG = {
@@ -496,6 +563,119 @@
     document.getElementById('menu-bl').addEventListener('click', () => positionWindow('bottomLeft'));
     document.getElementById('menu-bottom').addEventListener('click', () => positionWindow('bottom'));
     document.getElementById('menu-br').addEventListener('click', () => positionWindow('bottomRight'));
+
+    // Camera functionality
+    async function detectCameras() {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        availableCameras = devices.filter(device => device.kind === 'videoinput');
+        
+        // Send camera list to main process for menu
+        ipcRenderer.send('cameras-detected', availableCameras.map(cam => ({
+          deviceId: cam.deviceId,
+          label: cam.label || `Camera ${availableCameras.indexOf(cam) + 1}`
+        })));
+
+        // Try to select saved camera, or first available camera
+        if (availableCameras.length > 0 && !currentStream) {
+          let cameraToSelect = availableCameras[0].deviceId;
+          
+          // Check if saved camera is still available
+          if (selectedCameraId) {
+            const savedCamera = availableCameras.find(cam => cam.deviceId === selectedCameraId);
+            if (savedCamera) {
+              cameraToSelect = selectedCameraId;
+            }
+          }
+          
+          await selectCamera(cameraToSelect);
+        }
+      } catch (err) {
+        console.error('Error detecting cameras:', err);
+      }
+    }
+
+    async function selectCamera(deviceId) {
+      try {
+        // Stop current stream if any
+        if (currentStream) {
+          currentStream.getTracks().forEach(track => track.stop());
+        }
+
+        // Request camera access
+        const constraints = {
+          video: {
+            deviceId: deviceId ? { exact: deviceId } : undefined,
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          },
+          audio: false
+        };
+
+        currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+        videoElement.srcObject = currentStream;
+
+        // Save selected camera
+        selectedCameraId = deviceId;
+        saveSettings();
+
+        // Get native aspect ratio
+        videoElement.onloadedmetadata = () => {
+          const nativeRatio = videoElement.videoWidth / videoElement.videoHeight;
+          console.log('Camera native aspect ratio:', nativeRatio);
+        };
+      } catch (err) {
+        console.error('Error accessing camera:', err);
+      }
+    }
+
+    // Listen for camera selection from menu
+    ipcRenderer.on('select-camera', (event, deviceId) => {
+      selectCamera(deviceId);
+    });
+
+    // Listen for refresh cameras command
+    ipcRenderer.on('refresh-cameras', () => {
+      detectCameras();
+    });
+
+    // Listen for mask changes from menu
+    ipcRenderer.on('set-mask', (event, maskType) => {
+      videoContainer.className = `mask-${maskType}`;
+      selectedMask = maskType;
+      saveSettings();
+    });
+
+    // Listen for aspect ratio changes from menu
+    ipcRenderer.on('set-aspect-ratio', (event, ratio) => {
+      if (ratio === 'native' && currentStream) {
+        const track = currentStream.getVideoTracks()[0];
+        const settings = track.getSettings();
+        const nativeRatio = settings.width / settings.height;
+        
+        const bounds = ipcRenderer.sendSync('get-bounds');
+        const newHeight = Math.round(bounds.width / nativeRatio);
+        
+        ipcRenderer.send('resize-window', {
+          x: bounds.x,
+          y: bounds.y,
+          width: bounds.width,
+          height: newHeight
+        });
+      }
+    });
+
+    // Initialize cameras on load
+    detectCameras();
+
+    // Save settings before window closes
+    window.addEventListener('beforeunload', () => {
+      saveSettings();
+      // Stop camera stream
+      if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+      }
+    });
 
     // Resize functionality
     const handles = document.querySelectorAll('.resize-handle');
