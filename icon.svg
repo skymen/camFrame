@@ -1,0 +1,35 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Rounded frame background -->
+  <rect x="32" y="32" width="448" height="448" rx="96" ry="96" fill="#2563eb" stroke="#1e40af" stroke-width="8"/>
+  
+  <!-- Inner rounded frame -->
+  <rect x="64" y="64" width="384" height="384" rx="72" ry="72" fill="none" stroke="#60a5fa" stroke-width="4" opacity="0.5"/>
+  
+  <!-- Camera body -->
+  <g transform="translate(256, 256)">
+    <!-- Main camera body -->
+    <rect x="-145" y="-90" width="290" height="180" rx="22" ry="22" fill="#f8fafc" stroke="#cbd5e1" stroke-width="7"/>
+    
+    <!-- Camera lens outer ring -->
+    <circle cx="0" cy="0" r="85" fill="#64748b" stroke="#475569" stroke-width="5"/>
+    
+    <!-- Camera lens middle ring -->
+    <circle cx="0" cy="0" r="68" fill="#334155" stroke="#1e293b" stroke-width="4"/>
+    
+    <!-- Camera lens inner glass -->
+    <circle cx="0" cy="0" r="52" fill="#0f172a" stroke="#1e293b" stroke-width="3"/>
+    
+    <!-- Lens reflection/highlight -->
+    <ellipse cx="-16" cy="-13" rx="20" ry="27" fill="#60a5fa" opacity="0.4"/>
+    <ellipse cx="-24" cy="-20" rx="11" ry="14" fill="#ffffff" opacity="0.6"/>
+    
+    <!-- Record button -->
+    <circle cx="100" cy="-58" r="15" fill="#ef4444" stroke="#dc2626" stroke-width="4"/>
+  </g>
+  
+  <!-- Corner frame accents -->
+  <!-- <path d="M 96 64 L 128 64 M 96 64 L 96 96" stroke="#60a5fa" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <path d="M 416 64 L 384 64 M 416 64 L 416 96" stroke="#60a5fa" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <path d="M 96 448 L 128 448 M 96 448 L 96 416" stroke="#60a5fa" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <path d="M 416 448 L 384 448 M 416 448 L 416 416" stroke="#60a5fa" stroke-width="6" stroke-linecap="round" fill="none"/> -->
+</svg>
