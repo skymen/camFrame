@@ -1,35 +1,31 @@
-# CamFrame
-
-A customizable camera overlay app for content creators, streamers, and video producers. Create professional-looking camera frames with multiple shapes, positions, borders, and effects.
+<div align="center">
+  <img src="icon.svg" alt="CamFrame Icon" width="128" height="128">
+  <h1>CamFrame</h1>
+  <p>A frameless, always-on-top camera overlay window for macOS</p>
+</div>
 
 ## Features
 
-- **Multiple Shapes**: Circle, Square, Rounded Square, Squircle, Scoop, Notch, Bevel, Octagon, Hexagon, Pentagon, and Ellipse
-- **Flexible Positioning**: 9 preset positions (corners, sides, center) with customizable sizes
-- **Border Styles**: Solid colors, gradients, glow effects, and animated borders
-- **Always on Top**: Stays above all other windows for seamless recording/streaming
-- **Draggable & Resizable**: Click and drag to move, hover corners to resize
-- **Aspect Ratio Lock**: Hold Shift while resizing to maintain aspect ratio
-- **Transparent Background**: See through the window to what's behind it
-- **Persistent Settings**: Your preferences are saved automatically
-
-## Installation
-
-1. Install dependencies:
-```bash
-npm install
-```
+- Multiple mask shapes (circle, square, rounded, hexagon, etc.)
+- Quick positioning with numpad shortcuts (1-9)
+- Smooth animated transitions
+- Draggable and resizable with corner handles
+- Aspect ratio lock (hold Shift while resizing)
+- Always stays on top of other windows
 
 ## Usage
 
-### Development Mode
-Run the app in development mode:
+Right-click to open the position menu, or use numpad keys 1-9 to quickly snap the window to preset positions.
+
+## Development
+
 ```bash
+npm install
 npm start
 ```
 
-### Build for Production
-Build for your current platform:
+## Build
+
 ```bash
 npm run build
 ```
@@ -44,18 +40,3 @@ npm run build:all    # All platforms
 
 Built apps will be available in the `dist` folder.
 
-## Controls
-
-- **Move**: Click and drag anywhere on the window
-- **Resize**: Move your mouse near any corner to reveal resize handles, then drag
-- **Maintain Aspect Ratio**: Hold Shift while resizing
-- **Settings**: Use the dropdown menus to customize shape, position, and border
-
-## Requirements
-
-- Node.js (v16 or higher recommended)
-- npm
-
-## License
-
-ISC
