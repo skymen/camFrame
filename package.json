@@ -1,16 +1,67 @@
 {
-  "name": "camera-overlay",
+  "name": "camframe",
+  "productName": "CamFrame",
   "version": "1.0.0",
-  "description": "Lightweight transparent overlay with draggable circle",
+  "description": "Customizable camera overlay with multiple shapes, positions, and borders for content creation",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "build": "electron-builder",
+    "build:mac": "electron-builder --mac",
+    "build:win": "electron-builder --win",
+    "build:linux": "electron-builder --linux",
+    "build:all": "electron-builder -mwl"
   },
-  "keywords": ["electron", "overlay", "transparent"],
+  "keywords": [
+    "electron",
+    "overlay",
+    "transparent",
+    "camera",
+    "streaming",
+    "recording",
+    "content-creation"
+  ],
   "author": "",
   "license": "ISC",
+  "build": {
+    "appId": "com.camframe.app",
+    "productName": "CamFrame",
+    "files": [
+      "main.js",
+      "index.html",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.utilities",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "icon": "build/icon.icns"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility",
+      "icon": "build/icon.png"
+    },
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    }
+  },
   "devDependencies": {
     "electron": "^28.0.0",
+    "electron-builder": "^24.13.3",
     "electron-reload": "^2.0.0-alpha.1"
   }
 }
