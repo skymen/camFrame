@@ -642,6 +642,32 @@
     document.getElementById('menu-bottom').addEventListener('click', () => positionWindow('bottom'));
     document.getElementById('menu-br').addEventListener('click', () => positionWindow('bottomRight'));
 
+    // Numpad keyboard shortcuts for quick positioning
+    document.addEventListener('keydown', (e) => {
+      // Map numpad keys to positions
+      // Numpad layout matches the context menu grid:
+      // 7 8 9  ->  TL  Top  TR
+      // 4 5 6  ->  Left Ctr Right
+      // 1 2 3  ->  BL  Bot  BR
+      
+      const numpadMap = {
+        'Numpad7': 'topLeft',
+        'Numpad8': 'top',
+        'Numpad9': 'topRight',
+        'Numpad4': 'left',
+        'Numpad5': 'center',
+        'Numpad6': 'right',
+        'Numpad1': 'bottomLeft',
+        'Numpad2': 'bottom',
+        'Numpad3': 'bottomRight'
+      };
+      
+      if (numpadMap[e.code]) {
+        e.preventDefault();
+        positionWindow(numpadMap[e.code]);
+      }
+    });
+
     // Camera functionality
     async function detectCameras() {
       try {
