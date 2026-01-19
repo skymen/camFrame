@@ -375,6 +375,8 @@
     const HANDLE_FADE_THRESHOLD = 80;
     let isResizing = false;
     let activeHandle = null;
+    let isTransitioning = false;
+    let currentTransitionId = null;
 
     // Setup debug canvas
     const debugCanvas = document.getElementById('debug-canvas');
@@ -499,8 +501,8 @@
     let dragStartX, dragStartY;
 
     document.body.addEventListener('mousedown', (e) => {
-      // Don't start window drag if clicking on a handle or already resizing
-      if (isResizing || e.target.classList.contains('resize-handle')) {
+      // Don't start window drag if clicking on a handle, already resizing, or transitioning
+      if (isResizing || isTransitioning || e.target.classList.contains('resize-handle')) {
         return;
       }
       
@@ -571,8 +573,67 @@
       return ipcRenderer.sendSync('get-screen-info');
     }
 
+    // Easing function: ease-in-sine, ease-out-back
+    function easeInSineOutBack(t) {
+      if (t < 0.5) {
+        // Ease-in-sine for first half
+        return (1 - Math.cos((t * 2) * Math.PI / 2)) / 2;
+      } else {
+        // Ease-out-back for second half
+        const c1 = 1.70158;
+        const t2 = (t - 0.5) * 2; // Normalize to 0-1 for second half
+        return 0.5 + (1 + c1 * Math.pow(t2 - 1, 3) + Math.pow(t2 - 1, 2)) / 2;
+      }
+    }
+
+    // Animate window transition
+    function animateWindowTransition(startBounds, endBounds, duration = 500) {
+      const transitionId = Date.now();
+      currentTransitionId = transitionId;
+      isTransitioning = true;
+      
+      const startTime = performance.now();
+      
+      function animate(currentTime) {
+        // Check if this transition was cancelled
+        if (currentTransitionId !== transitionId) {
+          return;
+        }
+        
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const easedProgress = easeInOutBack(progress);
+        
+        // Interpolate all bounds properties
+        const currentBounds = {
+          x: Math.round(startBounds.x + (endBounds.x - startBounds.x) * easedProgress),
+          y: Math.round(startBounds.y + (endBounds.y - startBounds.y) * easedProgress),
+          width: Math.round(startBounds.width + (endBounds.width - startBounds.width) * easedProgress),
+          height: Math.round(startBounds.height + (endBounds.height - startBounds.height) * easedProgress)
+        };
+        
+        ipcRenderer.send('resize-window', currentBounds);
+        
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          // Transition complete
+          isTransitioning = false;
+          currentTransitionId = null;
+        }
+      }
+      
+      requestAnimationFrame(animate);
+    }
+
     // Position window to corner or center
     function positionWindow(position) {
+      // If already transitioning, cancel it by starting a new one
+      if (isTransitioning) {
+        // The new transition will automatically cancel the old one
+        // by setting a new currentTransitionId
+      }
+      
       const workArea = getScreenInfo();
       const config = POSITION_CONFIG[position];
       
@@ -621,12 +682,15 @@
           break;
       }
       
-      ipcRenderer.send('resize-window', {
+      const targetBounds = {
         x: Math.round(x),
         y: Math.round(y),
         width: size,
         height: size
-      });
+      };
+      
+      const currentBounds = ipcRenderer.sendSync('get-bounds');
+      animateWindowTransition(currentBounds, targetBounds);
       
       hideContextMenu();
     }
@@ -786,6 +850,11 @@
     
     handles.forEach(handle => {
       handle.addEventListener('mousedown', (e) => {
+        // Don't allow resizing during transition
+        if (isTransitioning) {
+          return;
+        }
+        
         e.preventDefault();
         e.stopPropagation();
         isResizing = true;
