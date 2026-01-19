@@ -575,19 +575,32 @@
 
     // Easing function: ease-in-sine, ease-out-back
     function easeInSineOutBack(t) {
+      // Clamp t to valid range
+      t = Math.max(0, Math.min(1, t));
+      
       if (t < 0.5) {
         // Ease-in-sine for first half
-        return (1 - Math.cos((t * 2) * Math.PI / 2)) / 2;
+        const result = (1 - Math.cos((t * 2) * Math.PI / 2)) / 2;
+        return result;
       } else {
         // Ease-out-back for second half
         const c1 = 1.70158;
         const t2 = (t - 0.5) * 2; // Normalize to 0-1 for second half
-        return 0.5 + (1 + c1 * Math.pow(t2 - 1, 3) + Math.pow(t2 - 1, 2)) / 2;
+        const result = 0.5 + (1 + c1 * Math.pow(t2 - 1, 3) + Math.pow(t2 - 1, 2)) / 2;
+        return result;
       }
     }
 
     // Animate window transition
-    function animateWindowTransition(startBounds, endBounds, duration = 500) {
+    function animateWindowTransition(startBounds, endBounds, duration = 300) {
+      // Validate input bounds
+      if (!startBounds || !endBounds ||
+          isNaN(startBounds.x) || isNaN(startBounds.y) || isNaN(startBounds.width) || isNaN(startBounds.height) ||
+          isNaN(endBounds.x) || isNaN(endBounds.y) || isNaN(endBounds.width) || isNaN(endBounds.height)) {
+        console.error('Invalid bounds for transition:', { startBounds, endBounds });
+        return;
+      }
+      
       const transitionId = Date.now();
       currentTransitionId = transitionId;
       isTransitioning = true;
@@ -602,7 +615,7 @@
         
         const elapsed = currentTime - startTime;
         const progress = Math.min(elapsed / duration, 1);
-        const easedProgress = easeInOutBack(progress);
+        const easedProgress = easeInSineOutBack(progress);
         
         // Interpolate all bounds properties
         const currentBounds = {
@@ -612,6 +625,21 @@
           height: Math.round(startBounds.height + (endBounds.height - startBounds.height) * easedProgress)
         };
         
+        // Validate bounds before sending
+        if (isNaN(currentBounds.x) || isNaN(currentBounds.y) || 
+            isNaN(currentBounds.width) || isNaN(currentBounds.height) ||
+            !isFinite(currentBounds.x) || !isFinite(currentBounds.y) ||
+            !isFinite(currentBounds.width) || !isFinite(currentBounds.height)) {
+          console.error('Invalid bounds during transition:', currentBounds);
+          console.error('Start bounds:', startBounds);
+          console.error('End bounds:', endBounds);
+          console.error('Progress:', progress, 'Eased:', easedProgress);
+          isTransitioning = false;
+          currentTransitionId = null;
+          return;
+        }
+        
+        console.log('Sending bounds:', currentBounds, 'progress:', progress.toFixed(3), 'eased:', easedProgress.toFixed(3));
         ipcRenderer.send('resize-window', currentBounds);
         
         if (progress < 1) {

@@ -332,13 +332,27 @@ function createWindow() {
   // Handle resize requests from renderer
   ipcMain.on('resize-window', (event, bounds) => {
     if (mainWindow) {
-      // Ensure all values are integers
+      console.log('setBounds received:', bounds);
+      
+      // Ensure all values are integers and convert -0 to 0
       const newBounds = {
-        x: Math.round(bounds.x),
-        y: Math.round(bounds.y),
-        width: Math.round(bounds.width),
-        height: Math.round(bounds.height)
+        x: Math.round(bounds.x) || 0,
+        y: Math.round(bounds.y) || 0,
+        width: Math.round(bounds.width) || 0,
+        height: Math.round(bounds.height) || 0
       };
+      
+      console.log('setBounds after rounding:', newBounds);
+      
+      // Validate bounds
+      if (isNaN(newBounds.x) || isNaN(newBounds.y) || 
+          isNaN(newBounds.width) || isNaN(newBounds.height) ||
+          !isFinite(newBounds.x) || !isFinite(newBounds.y) ||
+          !isFinite(newBounds.width) || !isFinite(newBounds.height)) {
+        console.error('Invalid bounds detected in main process:', newBounds);
+        return;
+      }
+      
       mainWindow.setBounds(newBounds);
       
       // Force a repaint to prevent ghosting on transparent windows
